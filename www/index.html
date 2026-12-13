@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<script>
+window.BUILD_ID=1797201771035;
+(function(){if(location.protocol==='blob:')return;try{var q=indexedDB.open('liecar_ota',1);q.onupgradeneeded=function(){q.result.createObjectStore('kv')};q.onsuccess=function(){var db=q.result,g=db.transaction('kv').objectStore('kv').get('upd');g.onsuccess=function(){var r=g.result;if(!r||!r.html||!(r.build>window.BUILD_ID))return;
+var tried=localStorage.getItem('ota_try'),ok=localStorage.getItem('ota_ok');
+if(String(tried)===String(r.build)&&String(ok)!==String(r.build)){db.transaction('kv','readwrite').objectStore('kv').delete('upd');localStorage.removeItem('ota_try');return}
+localStorage.setItem('ota_try',String(r.build));location.replace(URL.createObjectURL(new Blob([r.html],{type:'text/html'})))}}}catch(e){}})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1a110b">
@@ -338,6 +346,10 @@ html,body{width:100%;height:100%;margin:0;overscroll-behavior:none;background:#0
 #pauseov.show{display:flex;animation:fadeIn .25s}
 .pbox{text-align:center;padding:16px 26px;border-radius:18px;background:linear-gradient(180deg,#1d140eee,#0b0705ee);border:1px solid #e7bd67aa;box-shadow:0 24px 60px #000,0 0 40px #e7bd6722;display:flex;flex-direction:column;gap:9px;min-width:210px}
 .pt{font:900 22px Georgia;letter-spacing:8px;color:#ffe3a0;margin-bottom:2px}
+
+/* ===== v12: auto update ===== */
+.otain{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;border:1px solid #573a2a;background:#120c08;color:#f1e6c8;font-size:11px;margin-top:5px}
+.mmbuild{font-size:9px;color:#7f9a8b;margin-top:4px;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -355,7 +367,7 @@ html,body{width:100%;height:100%;margin:0;overscroll-behavior:none;background:#0
 <h2>⚙️ PENGATURAN & AUDIO</h2>
 <div class="range-group"><label><span>🎵 Soundtrack</span><span id="musicVolVal">70%</span></label><input type="range" id="musicVolume" min="0" max="1" step="0.05" value="0.7" oninput="updateAudioSettings()"></div>
 <div class="range-group"><label><span>🔊 SFX</span><span id="sfxVolVal">100%</span></label><input type="range" id="sfxVolume" min="0" max="1.5" step="0.05" value="1.0" oninput="updateAudioSettings()"></div>
-<h3 class="sech">Card skin</h3><div class="skinrow" id="skinrow"></div><h3 class="sech">CPU level</h3><div class="lvrow"><button class="lvchip" data-lv="easy" onclick="setLevel('easy')">Easy</button><button class="lvchip" data-lv="normal" onclick="setLevel('normal')">Normal</button><button class="lvchip" data-lv="hard" onclick="setLevel('hard')">Hard</button></div><div class="lvdesc" id="lvdesc"></div><div style="display:flex;gap:6px;margin-top:12px"><button class="action secondary" style="flex:1" onclick="closeModal();menuNew()">New Game</button><button class="action secondary" style="flex:1" onclick="closeModal();menuShow()">Main Menu</button></div><div style="display:flex;gap:6px;margin-top:10px"><button class="action secondary" style="flex:1" onclick="saveGameManual()">💾 Save</button><button class="action secondary" style="flex:1" onclick="loadGameManual()">📂 Load</button></div>
+<h3 class="sech">Updates</h3><div class="lvdesc" id="otaStatus"></div><div style="display:flex;gap:6px"><button class="action secondary" style="flex:1" onclick="otaCheck(true)">Check now</button><button class="action" id="otaApply" style="flex:1;display:none" onclick="applyUpdate()">Apply update</button></div><input class="otain" id="otaRepo" placeholder="GitHub repository (owner/name)"><input class="otain" id="otaToken" type="password" placeholder="GitHub token (only needed for a private repository)"><div class="rrow"><span>Auto-check</span><button class="lvchip" id="otaAuto" onclick="otaToggle()">On</button></div><h3 class="sech">Card skin</h3><div class="skinrow" id="skinrow"></div><h3 class="sech">CPU level</h3><div class="lvrow"><button class="lvchip" data-lv="easy" onclick="setLevel('easy')">Easy</button><button class="lvchip" data-lv="normal" onclick="setLevel('normal')">Normal</button><button class="lvchip" data-lv="hard" onclick="setLevel('hard')">Hard</button></div><div class="lvdesc" id="lvdesc"></div><div style="display:flex;gap:6px;margin-top:12px"><button class="action secondary" style="flex:1" onclick="closeModal();menuNew()">New Game</button><button class="action secondary" style="flex:1" onclick="closeModal();menuShow()">Main Menu</button></div><div style="display:flex;gap:6px;margin-top:10px"><button class="action secondary" style="flex:1" onclick="saveGameManual()">💾 Save</button><button class="action secondary" style="flex:1" onclick="loadGameManual()">📂 Load</button></div>
 <button class="action" style="width:100%;margin-top:10px" onclick="closeModal()">Kembali</button>
 </div>
 </div>
@@ -420,7 +432,7 @@ html,body{width:100%;height:100%;margin:0;overscroll-behavior:none;background:#0
 <h4>Undo</h4><p>Undo is locked at first. Every round you win unlocks one Undo, and they add up. They reset when a new game starts.</p>
 <p style="color:#b6c9be">Tip: tap the Dice button first. The highest roll starts.</p></div><button class="action" style="width:100%;margin-top:10px" onclick="closeModal()">Close</button></div></div>
 <div id="bgpop"><div class="bgbox"><div class="bgtitle">BUANGAN</div><div class="bgsub">Tap a card to pick it and every card above it</div><div class="bgcards" id="bgcards"></div><div class="bgmsg" id="bgmsg"></div><div class="bgbtns"><button class="action secondary" onclick="closeBuangan()">Close</button><button class="action" id="bgok" onclick="confirmBuangan()">Take 1</button></div></div></div>
-<div id="mainmenu"><div class="mmleft"><img id="mmlogo" alt="LIECAR"><div class="mmsub">14 YEARS ANNIVERSARY</div></div><div class="mmcol"><button class="mmbtn" onclick="menuNew()"><b>New Game</b><small>Choose your name and level</small></button><button class="mmbtn" onclick="menuLoad()"><b>Load Game</b><small>Continue where you left off</small></button><button class="mmbtn" onclick="menuOpt()"><b>Options</b><small>Volume, card skins, CPU level</small></button><button class="mmbtn" onclick="menuHow()"><b>How to Play</b><small>Learn the rules</small></button></div></div>
+<div id="mainmenu"><div class="mmleft"><img id="mmlogo" alt="LIECAR"><div class="mmsub">14 YEARS ANNIVERSARY</div><div class="mmbuild" id="mmbuild"></div></div><div class="mmcol"><button class="mmbtn" id="otaBtn" style="display:none" onclick="applyUpdate()"><b>⬇ Update ready</b><small>Restart to install the newest version</small></button><button class="mmbtn" onclick="menuNew()"><b>New Game</b><small>Choose your name and level</small></button><button class="mmbtn" onclick="menuLoad()"><b>Load Game</b><small>Continue where you left off</small></button><button class="mmbtn" onclick="menuOpt()"><b>Options</b><small>Volume, card skins, CPU level</small></button><button class="mmbtn" onclick="menuHow()"><b>How to Play</b><small>Learn the rules</small></button></div></div>
 <div class="modal" id="modal"><div class="dialog" id="dialog"></div></div>
 <script>
 let audioCtx = null, musicGain = null, sfxGain = null, isMusicPlaying = false, musicInterval = null;
@@ -1371,6 +1383,36 @@ const _cm=closeModal;window.closeModal=function(){const r=_cm.apply(this,argumen
 function hide(){try{if(audioCtx)audioCtx.suspend()}catch(e){}if(inGame()&&!paused)pauseGame(true,'auto')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else{try{if(audioCtx&&!paused)audioCtx.resume()}catch(e){}}});
 addEventListener('pagehide',hide);addEventListener('blur',()=>{if(document.hidden)hide()});
+})();
+
+/* ===== v12: over-the-air update from GitHub ===== */
+(function(){
+const $=id=>document.getElementById(id),KEY='ota_cfg',fmt=b=>new Date(b).toISOString().slice(0,16).replace('T',' ');
+const cfg=()=>Object.assign({repo:'demisegaming666/remi_nusantara',path:'www/index.html',ref:'main',token:'',auto:true},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=c=>localStorage.setItem(KEY,JSON.stringify(c));
+const db=()=>new Promise((ok,er)=>{const q=indexedDB.open('liecar_ota',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>er(q.error)});
+const idb=async(m,k,v)=>{const d=await db();return new Promise((ok,er)=>{const s=d.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv'),r=m==='get'?s.get(k):m==='put'?s.put(v,k):s.delete(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)})};
+const status=t=>{const e=$('otaStatus');if(e)e.textContent=t};
+async function ready(){try{const r=await idb('get','upd');return r&&r.html&&r.build>BUILD_ID?r:null}catch(e){return null}}
+async function refresh(){const r=await ready(),b=$('otaBtn'),a=$('otaApply');if(b)b.style.display=r?'':'none';if(a)a.style.display=r?'':'none';if(r)status('Update ready: build '+fmt(r.build)+'. Tap Apply update.');return r}
+window.applyUpdate=async function(){const r=await ready();if(!r){status('No update to apply');return}try{localStorage.setItem('ota_try',String(r.build));location.replace(URL.createObjectURL(new Blob([r.html],{type:'text/html'})))}catch(e){status('Could not apply the update')}};
+window.otaCheck=async function(manual){const c=cfg();if(!manual&&!c.auto)return;if(!navigator.onLine){if(manual)status('No internet connection');return}
+ try{if(manual)status('Checking for updates...');const cur=await idb('get','upd').catch(()=>null);const h={Accept:'application/vnd.github.raw+json'};if(c.token)h.Authorization='Bearer '+c.token;if(cur&&cur.etag)h['If-None-Match']=cur.etag;
+  const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/${c.path}?ref=${c.ref}`,{headers:h,cache:'no-store'});
+  if(r.status===304){const x=await refresh();if(!x&&manual)status('You have the latest version (build '+fmt(BUILD_ID)+')');return}
+  if(!r.ok){if(manual)status(r.status===404?'Repository or file not found. A private repository needs a token.':'Update check failed ('+r.status+')');return}
+  const html=await r.text(),m=/window\.BUILD_ID\s*=\s*(\d+)/.exec(html);
+  if(!m||!/<\/html>\s*$/i.test(html)){if(manual)status('The file on GitHub is not a valid game build');return}
+  const build=+m[1],etag=r.headers.get('ETag');
+  if(build>BUILD_ID){await idb('put','upd',{html,build,etag,ts:Date.now()});await refresh();if(typeof toast==='function')toast('Update downloaded. Open Options or the main menu to apply it.')}
+  else{await idb('put','upd',{html:'',build:0,etag});if(manual)status('You have the latest version (build '+fmt(BUILD_ID)+')')}
+ }catch(e){if(manual)status('Could not reach GitHub')}};
+window.otaToggle=()=>{const c=cfg();c.auto=!c.auto;save(c);$('otaAuto').textContent=c.auto?'On':'Off';$('otaAuto').classList.toggle('on',c.auto)};
+const c0=cfg();$('otaRepo').value=c0.repo;$('otaToken').value=c0.token;$('otaAuto').textContent=c0.auto?'On':'Off';$('otaAuto').classList.toggle('on',c0.auto);
+$('otaRepo').onchange=()=>{const c=cfg();c.repo=$('otaRepo').value.trim()||c.repo;save(c);idb('del','upd').catch(()=>{})};$('otaToken').onchange=()=>{const c=cfg();c.token=$('otaToken').value.trim();save(c)};
+const mb=$('mmbuild');if(mb)mb.textContent='BUILD '+fmt(BUILD_ID);status('Build '+fmt(BUILD_ID));refresh();
+setTimeout(()=>window.otaCheck(false),3500);let lastV=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastV>9e5){lastV=Date.now();window.otaCheck(false)}});
+setTimeout(()=>{try{localStorage.setItem('ota_ok',String(BUILD_ID))}catch(e){}},6000);
 })();
 </script>
 </body>
