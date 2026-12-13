@@ -21,8 +21,8 @@ jobs:
       - name: Fullscreen and landscape
         run: |
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
-          cat > android/app/src/main/java/com/demise/myapp/MainActivity.java <<'EOF'
-          package com.demise.myapp;
+          cat > android/app/src/main/java/com/demise/reminusantara/MainActivity.java <<'EOF'
+          package com.demise.reminusantara;
           import android.os.Build;
           import android.os.Bundle;
           import android.view.WindowManager;
