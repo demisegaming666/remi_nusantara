@@ -1,11 +1,14 @@
 {
-  "name": "Remi Nusantara",
+  "name": "remi-nusantara-multiplayer",
+  "private": true,
   "version": "1.0.0",
-  "dependencies": {
-    "@capacitor/core": "^6.0.0",
-    "@capacitor/android": "^6.0.0"
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "tail": "wrangler tail"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.0.0"
+    "wrangler": "^4.0.0"
   }
 }
